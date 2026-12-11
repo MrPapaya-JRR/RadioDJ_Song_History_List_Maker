@@ -1,171 +1,428 @@
-RadioDJ Song History List Maker v1.13 – README  
-==============================================  
+# RadioDJ Track History List Maker v1.23
 
-## Overview  
+A Windows companion utility for **RadioDJ v2.0.4.8 or newer**. It monitors RadioDJ's Now Playing file, identifies newly played tracks, and maintains both a recent-play list and a persistent track history.
 
-RadioDJ Song History List Maker is a companion utility for RadioDJ v2.0 that monitors the now playing information and generates a rolling history of recently played tracks.
+> **Current release:** v1.23  
+> **Platform:** Windows 10/11 (64-bit)  
+> **Author:** JackRabbit Radio Software
 
-The program presents a tabbed graphical interface that makes it easy to start and stop monitoring, review the last 10 played tracks, manage exclusions, and edit the configuration INI file.  
+<img width="1223" height="776" alt="THLM-Main" src="https://github.com/user-attachments/assets/f184e4ee-56b7-4739-9c1d-40fb10077117" />
 
-Yes, I know there are other ways to accomplish the same results. This was originally a simple script to create a song history text file that I could view on my phone or tablet. I wanted to learn how to put together larger programs that use a GUI instead of the console, so this is what I decided to work on first. I think it turned out pretty good. I was super proud to see that GUI window actually open up for the first time and 'sort of' work. Everyone has to start somewhere, so be kind. If you like this program and have ideas for improvement, let me know. RadioDJ forever!
+## Overview
 
+RadioDJ Track History List Maker is a companion utility for RadioDJ. It watches the Now Playing text file produced by RadioDJ and records track changes. Track information is expanded with details from the RadioDJ database when available.
 
-## Key Features  
+The program can maintain a plain-text history file that can be placed in a synchronized cloud folder or a network share. This makes it possible to check recently played tracks from another device.
 
-- Monitors the RadioDJ “now playing” track file and maintains a circular buffer of the last 10 tracks played.
-- Displays the current track and a formatted “Last 10 Played Tracks” list in the Main tab.
-- Loads and shows exclusion rules so unwanted tracks can be filtered from the history display.
-- Supports an AutoStart mode so monitoring begins automatically when the program is launched.
-- Retrieves and caches SubCategory and Genre names from the RadioDJ MySQL database to append descriptive labels to track entries.
-- Provides an integrated Settings/INI editor tab to view, edit, save, and reload the configuration file without leaving the program.
-- Includes an About/Help tab that displays detailed program information through a read‑only editor.
-- Uses a mutex to prevent multiple instances from running simultaneously and warns the user if another copy is already active.
-- Optional debug logging, enabled via the -DEBUG command‑line flag, writes diagnostic information to text files for troubleshooting.
+The application also includes optional file outputs for Grafana integrations. The Grafana-related files are supported by this release; a separate Grafana panel and its supporting program are still under development and have **not** been publicly released.
 
+This started as a small script to create a song-history text file that I could view on my phone or tablet. I wanted to learn how to build larger GUI applications, so it gradually grew into this project. If you find it useful or have suggestions, feel free to leave feedback.
 
-## Version History (Summary)  
+## Features
 
-- v1.00 – Initial version with a single‑tab interface.
-- v1.01 – Converted to a multi‑tab layout; added AutoStart toggle, Settings/INI editor tab, and About/Help tab.
-- v1.02 – Corrected exclusions display behavior and added persistence for window size between sessions.
-- v1.03 – Adjusted layout by shrinking the Top 10 area and enlarging the exclusions area; removed a redundant Help menu.
-- v1.04 – Fixed an additional bug related to the exclusions area.
-- v1.05 – Implemented mutex‑based single‑instance protection and automatic exit after displaying a warning if another instance is running.
-- v1.06 – Began retrieving SubCategory and Genre names from the database and appending them to track names.
-- v1.07–v1.09 – Iterative debugging of SubCategory/Genre handling and parsing of data from now_playing.txt into internal maps.
-- v1.10 – Added the -DEBUG command‑line flag, expanded debugging output, updated About text, and improved executable search routines.
-- v1.11 - If only one ID number is found at the end of the track name, it will be assumed to be the SubCatID. Two numbers will be SubCatID & GenreID
-- v1.12 - If AutoStart is activated, the program window will open minimized.
-- v1.13 - Fixed. The minimized window wasn't restoring to the previous size.
+- Monitors RadioDJ's Now Playing file for track changes.
+- Displays the current track and the **10 most recently played tracks**, newest first.
+- Retrieves track details from the RadioDJ database, including play time, duration, artist, title, genre, SubCategory, track type, and play count.
+- Maintains a persistent **Track History** containing all logged tracks.
+- Saves the track history in a UTF-8, tab-separated data file that survives application restarts.
+- Optionally writes a simple, newest-first plain-text history file suitable for cloud-synchronized folders or network shares.
+- Supports configurable exclusion rules to ignore bumpers, sweepers, station IDs, and other unwanted items.
+- Provides optional Grafana output files: a Last 10 list and an ON AIR Prometheus-format file copy.
+- Offers four selectable color themes.
+- Uses custom-drawn track grids with selectable row heights and text wrapping.
+- Allows independent row-height settings for the Main and Track History tabs.
+- Can minimize to the Windows system tray or hide there when the window's Close button is used.
+- Supports AutoStart, so monitoring can begin automatically when the program launches.
+- Includes an editable INI configuration tab.
+- Remembers window size and user interface settings.
+- Prevents multiple instances from running at the same time.
+- Supports optional diagnostic logging with the `-DEBUG` command-line argument.
 
-## Requirements  
+## Requirements
 
-- RadioDJ v2.0 with a working MySQL database (access to subcategory and genre tables is required for name expansion).
-- Windows 10/11
-- Access to the RadioDJ “now playing” text file and the track history list file path as configured in the program’s INI.
-- MySQL command‑line client (mysql.exe). The program will search "C:\Program Files", it's own program folder, the system path, etc
+- Windows 10 or Windows 11, 64-bit.
+- RadioDJ v2.0.4.8 or newer.
+- MariaDB v12.0 or newer (these are the versions used for development/testing; older versions may work but have not been confirmed).
+- The MySQL command-line client, `mysql.exe`, available for the program to locate.
+- Access to RadioDJ's Now Playing text file.
+- Write access to the folders where the history and optional Grafana output files will be stored.
 
+The application uses `mysql.exe` to query the RadioDJ database. It does not require a separate database connector or ODBC configuration.
 
-## Installation  
+## Installation
 
-1. Place the executable for RadioDJ Song History List Maker v1.10 in a convenient folder, ideally alongside your existing RadioDJ tools and scripts.
-   I use C:\RadioDJv2\JRR_Tools\RadioDJ_Song_History_List_Maker\
-2. Ensure the INI file used by the program is present and configured with correct paths for: now_playing file, track history output, server, database, username, and password.
-3. There are a few settings in RadioDJ that may need adjusted. See the next section ##RadioDJ Configuration.
+1. Download and extract the program files from the GitHub release.
+2. Place the executable and its INI file in a convenient folder.
+3. Open the INI file and configure the file paths and database connection settings described below.
+4. Configure RadioDJ to write the Now Playing file in the expected format (see [RadioDJ configuration](#radiodj-configuration)).
+5. Start the program and verify that the current track and track details are being detected.
 
+Keep the executable and its INI file together unless you have deliberately configured a different INI location.
 
-## RadioDJ Configuration
 
-To make this program work correctly, RadioDJ must output track information in a specific format that includes artist, title, subcategory ID, and genre ID.
+## RadioDJ configuration
 
-### Stream Titles Setup
-1. Open RadioDJ and go to **Options > Stream Titles** tab.
-2. Find the **File Type Titles** section and select **Music** from the list.
-3. Set the format to one of these options:  
-   - '$artist$ - $title$  $subcat-id$  $genre-id$' (full format with subcategory and genre)
-   - '$artist$ - $title$  $subcat-id$' (artist, title, and subcategory only)
-   - '$artist$ - $title$' (artist and title only, no subcategory/genre)
+The program reads the Now Playing text file created by RadioDJ. The track text should contain the artist and title, with optional SubCategory and Genre IDs at the end.
 
-You can also configure formats for other file types (like jingles or ads) in the same section if needed.
+### 1. Configure Stream Titles
 
-### Now Playing File Path
-1. Go to **Options > Plugins > MetaData Export > File** tab.
-2. In the **Target File** field, enter the full path where the now playing file will be saved.
-   Example: `R:\RadioDJ_temp\JRR_Now_Playing.txt`
+1. Open RadioDJ.
+2. Go to **Options > Stream Titles**.
+3. In **File Type Titles**, select **Music**.
+4. Set the format to one of the following:
 
-Update your program's INI file to point to this same file path after making these changes in RadioDJ.
+   **Artist, title, SubCategory ID and Genre ID:**
 
+   ```text
+   $artist$ - $title$  $subcat-id$  $genre-id$
+   ```
 
-## Launching the Program  
+   **Artist, title and SubCategory ID only:**
 
-- Standard launch: run the executable normally to open the tabbed GUI.
-- Debug launch: run the executable with the -DEBUG command‑line argument to enable additional diagnostic logging to text files (for example, track expansion and database load debugging).
+   ```text
+   $artist$ - $title$  $subcat-id$
+   ```
 
-When the program starts, it creates a uniquely named mutex using its name and version string to ensure only one instance is active; if an instance is already running, a timed message box appears and the program exits after a short delay.
+   **Artist and title only:**
 
+   ```text
+   $artist$ - $title$
+   ```
 
-## Main Tab – Monitoring  
+The numeric IDs must be separated from the artist/title text by spaces. The program uses these IDs to look up readable SubCategory and Genre names in the database.
 
-The Main tab is the primary control panel where you monitor RadioDJ activity and view the most recent songs.
+You can also configure formats for other RadioDJ file types if desired.
 
-Main elements:  
-- Current Track frame: shows the raw text from the now playing track file in a highlighted text gadget.
-- Last 10 Played Tracks frame: displays a numbered list of the last 10 tracks seen by the monitor, using a circular buffer to maintain order.
-- Status Information frame: shows whether monitoring is running or stopped and displays elapsed monitoring time in seconds.
-- Start Monitoring / Stop Monitoring button: toggles file monitoring and updates the button label and colors to reflect the current state.
-- Auto‑Start Control frame: hosts the AutoStart button, which indicates whether automatic monitoring on startup is enabled.
-- Exclusions frame: shows the currently loaded exclusion entries in a read‑only editor, including a count of how many rules are active.
+### 2. Configure the Now Playing file
 
-The monitoring loop periodically checks the now playing file and, when a change is detected, adds the track to the Last 10 buffer, updates the display, and refreshes status and elapsed time.
+1. In RadioDJ, go to **Options > Plugins > MetaData Export > File**.
+2. Set **Target File** to the full path where RadioDJ should write the Now Playing text file.
+3. Use that same path for `NowPlayingTrackFile` in the program's INI file.
 
+Example:
 
-## About/Help Tab  
+```text
+R:\RadioDJ_temp\JRR_Now_Playing.txt
+```
+<img width="637" height="513" alt="THLM-Stream Titles" src="https://github.com/user-attachments/assets/86a5a1e7-d054-4a68-8e84-5a7e81c8573b" />
+<img width="786" height="480" alt="THLM-Metadata export" src="https://github.com/user-attachments/assets/d34afc7c-d46c-4bb8-82d6-8950399fb91a" />
 
-The About/Help tab displays detailed program information and usage notes through a read‑only editor gadget.
+## Configuration (INI file)
 
+The INI file can be edited in an external text editor or directly from the program's **Settings/INI** tab.
 
-## Settings/INI Tab  
+The main settings are grouped as follows.
 
-The Settings/INI tab is an integrated configuration editor that lets you manage the program’s INI file from within the GUI.
+### `[Database]`
 
-Elements and behavior:  
-- Settings editor: loads the entire INI content and displays it in an editable editor gadget using a monospaced font.
-- Save Settings button: writes any changes back to the INI file.
-- Reload from File button: discards current editor changes and reloads the INI directly from disk.
+| Setting | Description |
+|---|---|
+| `Server` | MariaDB server address. Defaults to `127.0.0.1`. |
+| `Database` | RadioDJ database name. The program's default is `radiodj20341`. |
+| `Username` | Database username. The program's default is `root`. |
+| `Password` | Database password. |
 
-Use this tab to adjust paths, database credentials, and AutoStart or exclusion‑related settings without manually opening the INI in an external editor.
+### `[Main]`
 
+| Setting | Description |
+|---|---|
+| `NowPlayingTrackFile` | Full path to the Now Playing text file generated by RadioDJ. Required. |
+| `RadioDJTrackHistoryList` | Optional plain-text history output file. A new entry is placed at the top. |
+| `RadioDJTrackHistoryListForGrafana` | Optional output file containing the numbered Last 10 Played Tracks list for a Grafana integration. |
+| `TrackHistoryDataFile` | Persistent tab-separated data file used to restore the Track History and Last 10 lists after a restart. If blank, a file named `RadioDJ_Track_History_List_Maker_TrackHistory.tsv` is created beside the INI file. |
+| `TrackHistoryMaxRows` | Maximum number of rows displayed in the Track History tab. Default: `10000`. The accepted range is 100 to 200000. The data file itself retains the logged history. |
+| `AutoStart` | Set to `1` to begin monitoring automatically at launch; set to `0` to start manually. |
+| `ExclusionList$(1)`, `ExclusionList$(2)`, etc. | Numbered exclusion strings. A track is skipped when its expanded name contains one of these strings. |
 
-## Track Name Expansion  
+### `[TrackTypes]`
 
-The program can enhance track names by appending human‑readable SubCategory and Genre names extracted from the RadioDJ database.
+Optional overrides for RadioDJ track-type names. Use keys such as `Type0`, `Type1`, and so on, up to `Type30`.
 
-If a SubCategory or Genre ID is not found in the maps, the program falls back to placeholder labels such as “SubCat_XX” or “Genre_YY” so that identifiers are still visible in the output.
+The built-in names include Music, Jingle, Sweeper, VoiceTrack, Commercial, Internet Stream, Other, Variable Duration File, Podcast, Request, News, Playlist Event, File By Date, Newest From Folder, and Teaser. Add an override only when you want a different label.
 
+### `[Window]`
 
-## Exclusion Handling  
+These settings are maintained by the program:
 
-The program supports a dynamic list of exclusions so certain tracks or patterns are not shown in the Last 10 list & history file. Any filenames containing at least once of the Exceptions will not be displayed. For ex. if an Exception is WEATHER, it will ignore the file Main_WeatherForecast.wav 
+| Setting | Description |
+|---|---|
+| `Width`, `Height` | Last normal window dimensions. |
+| `Theme` | Selected color theme. |
+| `RowsMain` | Number of display rows per track in the Main tab (1–3). |
+| `RowsHistory` | Number of display rows per track in the Track History tab (1–3). |
+| `CloseToTray` | Whether clicking the window's Close button hides the program in the tray instead of exiting. |
+| `MinimizeToTray` | Whether minimizing the window hides it in the tray. |
 
-The Main tab’s Exclusions frame shows the loaded list and the number of entries so you can quickly confirm which items are active.
+Older INI files may contain `RowsPerTrack`, the previous shared row-height setting. The program uses that value as the initial setting for both lists when the newer individual settings are absent, then removes the old key when it saves its managed settings.
 
-This mechanism allows you to maintain a flexible and easily extensible set of exclusions through the INI file.
+### Exclusion rules
 
+Exclusions are matched against the expanded track name, without regard to letter case. The expanded name can include the artist, title, SubCategory, and Genre. This means you can exclude items using a SubCategory name as well as a filename or title fragment.
 
-## AutoStart Behavior  
+For example, an exclusion string of `WEATHER` will skip a track whose expanded name contains `WEATHER`.
 
-AutoStart makes the program begin monitoring automatically when launched, without requiring a manual button press.
+The Main tab displays the loaded exclusions and the number of active entries.
 
-- When AutoStartEnabled is set in the INI, the program updates the AutoStart button text to “AutoStart: ON” and changes its background color for visual feedback.
-- If AutoStart is enabled at startup, the program window will open minimized, the program starts monitoring immediately and loads SubCategory and Genre names so the system is fully ready.
+<img width="1223" height="776" alt="THLM-config" src="https://github.com/user-attachments/assets/5136015f-4ab5-4649-b3c4-13718c939ba0" />
+<img width="1223" height="776" alt="THLM-Main" src="https://github.com/user-attachments/assets/e73ff44f-c77c-45ca-b8ae-6506350dd66f" />
 
-You can toggle AutoStart on or off at any time via the AutoStart button in the Main tab; the setting is saved to the INI.
+## Using the program
 
+The application has four tabs.
 
-## Window Management and Layout  
+### Main
 
-- The program opens with a default window size (for example, 750×650). The window size is saved to the .ini file and loaded on startup so the GUI reopens at the last used dimensions.
+The Main tab is the live monitoring screen. It displays:
 
+- **Current Track:** the currently detected track.
+- **Last 10 Played Tracks:** the ten most recent logged tracks, with the newest at the top.
+- **Status:** whether monitoring is running, stopped, or processing a track.
+- **Elapsed time:** time since the last detected track change.
+- **Start Monitoring / Stop Monitoring:** starts or stops file monitoring.
+- **AutoStart:** toggles automatic monitoring at program launch.
+- **Loaded Exclusions:** shows the exclusion strings currently in use.
 
-## Single Instance Protection  
+The Last 10 grid contains these columns:
 
-To avoid conflicts and duplicate monitoring, the program uses a Windows mutex. This design prevents accidental multiple copies from interfering with RadioDJ or with each other.
+1. Played
+2. Length
+3. Artist
+4. Title
+5. Genre
+6. SubCategory
+7. Track Type
+8. Plays
 
+Track details are obtained from the RadioDJ database when a matching database record is available. If the database cannot provide the details, the program still records the track using the information available in the Now Playing text.
 
-## Debugging and Log Files  
+<!-- SCREENSHOT: Add a screenshot of the Main tab with several populated rows. Make sure the column headings and newest-first order are visible. -->
+<img width="1223" height="776" alt="THLM-Main" src="https://github.com/user-attachments/assets/f592a28c-1f6a-4254-a91c-b42f47650ea6" />
 
-When launched with the -DEBUG flag, additional diagnostics are written to text files in the same folder as the INI.
+### Track History
 
-Examples:  
-- expand_debug.txt: captures details about how SubCategory and Genre IDs are parsed from track strings and whether the corresponding map lookups succeed.
-- database_load_debug.txt: reports the total number of SubCategory and Genre entries loaded and enumerates map keys and values to help verify database connectivity.
+The Track History tab displays logged tracks, newest first. Unlike the Last 10 list, this is a persistent history that is restored from the tab-separated data file when the program starts.
 
-These logs are intended for diagnosing problems getting the program to operate. For normal operation, use of the -DEBUG flag is not needed.
+The number of rows displayed is controlled by `TrackHistoryMaxRows`. Older entries beyond that display limit remain in the data file; they are not deleted just because they are outside the visible list.
 
+The data-file path is displayed at the bottom of the tab.
 
-## Usage Tips  
+<img width="1223" height="776" alt="THLM-TrackHistory" src="https://github.com/user-attachments/assets/ea114e2c-53b0-4675-9b79-53ceae2906fe" />
 
-- Configure all path and database settings in the INI before first use to avoid connection errors.
-- Start with AutoStart disabled until you are comfortable with how the tool behaves alongside RadioDJ.
-- Enable -DEBUG if track names are not expanding correctly or if the Last 10 list does not match expectations; then inspect the log files for details.
-- Use the Exclusions section in the INI to omit sweepers, jingles, or other non‑music items from your public or on‑air history display.
+### About/Help
+
+The About/Help tab contains program information, configuration notes, and usage guidance.
+
+### Settings/INI
+
+The Settings/INI tab provides controls for:
+
+- Selecting one of the four color themes.
+- Choosing 1, 2, or 3 display rows per track in the Main tab.
+- Choosing 1, 2, or 3 display rows per track in the Track History tab.
+- Enabling or disabling hide-to-tray behavior for the Close and Minimize buttons.
+- Editing and saving the complete INI file.
+- Reloading the INI file from disk, discarding unsaved editor changes.
+
+Changes made in the INI editor are saved to disk with **Save Settings**. The program advises restarting after saving so that configuration changes take effect consistently.
+
+<img width="1223" height="776" alt="THLM-config" src="https://github.com/user-attachments/assets/cd3fe2b5-a4cf-45c2-965a-19d9e552f724" />
+
+## Track grid display options
+
+Both track grids are custom drawn by the program. Each can display a track using 1, 2, or 3 text rows.
+
+- **1 row:** compact display. Text that does not fit is shortened.
+- **2 rows:** longer text can wrap onto a second line.
+- **3 rows:** provides additional room for long artist, title, genre, or other field values.
+
+The Main and Track History tabs have independent settings, so one can be compact while the other provides more room for text.
+
+The custom grid drawing code is provided by the shared `JRR_TrackGrid.pbi` include, which is also used by RadioDJ_Butler's Statistics tab.
+
+## Track details and database lookup
+
+When a track change is detected, the program queries the RadioDJ `songs` table for the most recently played record. It checks the artist and title against the Now Playing text before accepting the database record.
+
+When a matching record is available, the program fills in the track's duration, artist, title, Genre, SubCategory, track type, and play count.
+
+RadioDJ may take a moment to update its database after a track change. The program retries a lookup when the latest database row does not yet match the Now Playing text. If the database query fails or the lookup cannot be completed, the track is still recorded using the information available from the Now Playing file.
+
+SubCategory and Genre IDs are expanded using names loaded from the RadioDJ database. If an ID cannot be found, a placeholder such as `SubCat_47` or `Genre_92` is used so the ID is not lost.
+
+## Grafana integration
+
+Version 1.23 includes support for producing files used by the author's Grafana setup. This is file-output support; the separate Grafana panel and supporting program are still being developed and are **not included in this public release**.
+
+### Last 10 Played Tracks output
+
+Set `RadioDJTrackHistoryListForGrafana` in the `[Main]` section to the desired output-file path. Whenever a track is added to the history, the program writes a numbered list of the ten most recently played tracks, newest first.
+
+### ON AIR Prometheus file
+
+The program can copy an existing ON AIR Prometheus-format source file to the destination used by the author's Windows monitoring setup whenever the Now Playing track changes.
+
+This behavior uses two environment variables:
+
+| Environment variable | Purpose |
+|---|---|
+| `JRR_RadioDJ_ToolsFolder` | Base folder containing `RadioDJ_scripts\JackRabbitRadio.prom.ONAIR`. |
+| `JRR_temppath` | Base temporary folder. The destination is `Win_Exp_Stats\JackRabbitRadio.prom` beneath this folder. |
+
+Both variables must be set for the ON AIR file copy to be performed. The source file must also exist.
+
+The separate Grafana panel and its supporting program are works in progress. They will be documented and released separately when ready.
+
+## System tray behavior
+
+The program creates a Windows system-tray icon.
+
+- Double-click the tray icon to show and restore the main window.
+- Right-click the tray icon to open its menu.
+- The tray menu provides commands to show the program, start or stop monitoring, and exit.
+- **File > Hide to System Tray** hides the window without stopping monitoring.
+- In Settings/INI, enable **Close button (X) hides the window to the system tray** to make the Close button hide rather than exit.
+- Enable **Minimize button hides the window to the system tray** to make minimizing hide the window in the tray.
+- Use **Exit** from the File menu or tray menu to terminate the program.
+
+When AutoStart is enabled, the program begins monitoring at launch. It starts minimized; if minimize-to-tray is enabled, the window starts hidden in the tray.
+
+## AutoStart
+
+AutoStart can be toggled from the Main tab or configured with the `AutoStart` setting in the `[Main]` section of the INI file.
+
+When enabled, the program loads its configuration and starts monitoring automatically. The window opens minimized (and may be hidden in the tray, depending on the tray setting).
+
+## Debugging and log files
+
+Run the executable with `-DEBUG` to enable more detailed diagnostic logging.
+
+Examples:
+
+```text
+RadioDJ_Track_History_List_Maker.exe -DEBUG
+```
+
+The program also accepts `/DEBUG` or `DEBUG`.
+
+Errors are logged even when debug mode is not enabled. The log file is named:
+
+```text
+RadioDJ_Track_History_List_Maker_error_log.txt
+```
+
+It is written in the program folder or, when configured, in the folder specified by the `JRR_logpath` environment variable.
+
+Use debug mode when investigating database lookup problems, track parsing, or unexpected behavior. The additional log detail can help identify whether the issue is related to file paths, database access, or track matching.
+
+## Single-instance protection
+
+The program uses a Windows mutex to prevent multiple copies from running simultaneously. If another instance is already running, the program attempts to bring its window to the foreground instead of starting a second monitor.
+
+## Notes and limitations
+
+- The program depends on the Now Playing file being written in a format it can parse.
+- Database-derived details depend on access to the RadioDJ database and the availability of `mysql.exe`.
+- If database details cannot be retrieved, the program still records the track, but some columns may be blank or based on the Now Playing text.
+- The Track History display is limited by `TrackHistoryMaxRows`; older records remain in the TSV data file.
+- The optional Grafana file outputs are included, but the separate Grafana panel and supporting program are not part of this release.
+- The program is designed for RadioDJ v2.0.4.8 or newer. Other versions may work but have not all been tested.
+
+## Version history
+
+### v1.22
+ - If the INI file does not exist, a starter INI file with default values is now created (instead of showing an error and  ending). A message explains where it was written; edit it on the Settings tab (or in a text editor) to customize.
+
+### v1.23
+ - Paths and names with spaces: the MySQL host, user and database arguments are now quoted on the command line; the file paths read from the INI file are trimmed and any surrounding quotes are removed (so "C:\My Folder\file.txt" works with or without quotes); the generated starter INI no longer tells the user to avoid spaces.
+
+### v1.21
+- Moved the custom-drawn grid code (cell drawing, text wrapping, row heights, and selection colors) into the shared `JRR_TrackGrid.pbi` include.
+- The shared grid include is also used by RadioDJ_Butler's Statistics tab.
+- No intended change to the appearance or behavior of this program.
+
+### v1.20
+- Added independent row-height settings for the Main and Track History grids using `RowsMain` and `RowsHistory`.
+- Existing `RowsPerTrack` settings are used as the initial value for both new settings, then the old setting is removed.
+
+### v1.19
+- Changed the track column order to Played, Length, Artist, Title, Genre, SubCategory, Track Type, and Plays.
+- Added a 1-, 2-, or 3-row display setting so long text can wrap instead of always being cut off.
+- Reworked both grids to use custom drawing, reducing the large number of per-row color operations at startup.
+- Kept the track data-file format unchanged in this version.
+
+### v1.18
+- Redesigned the interface using four selectable color themes and rounded custom tabs.
+- Added minimize-to-tray and close-to-tray behavior, including a tray icon and menu.
+- Replaced the simple Last 10 text list with a grid showing Played, Duration, Artist, Title, Genre, Track Type, SubCategory, and PlayCount.
+- Added the Track History tab, with a tab-separated data file that preserves logged tracks across restarts.
+- Added Grafana-related file output, including the ON AIR Prometheus file copy and the Last 10 list output.
+- Fixed several issues: blank window title, SubCategory/Genre loading when AutoStart was disabled, limited database name-map loading, raw Current Track display, AutoStart being reverted by the INI editor, unnecessary repeated UI updates, and titles ending in digits being parsed incorrectly.
+- Changed window-size saving so dimensions are saved only in the normal window state rather than on every resize event.
+
+### v1.17
+- Changed Grafana output paths to use environment variables and store the resolved paths in program variables.
+
+### v1.16
+- Reversed the track display order so the newest track appears first.
+
+### v1.15
+- Added writing of the Last 10 Played Tracks list to the file configured by `RadioDJTrackHistoryListForGrafana` whenever a track is added to the history.
+
+### v1.14
+- Added updating of the ON AIR Prometheus file for Grafana whenever a track change occurs.
+
+### v1.13
+- Fixed restoration of the previous window size after the program was started minimized.
+
+### v1.12
+- When AutoStart is enabled, the program opens minimized.
+
+### v1.11
+- If one numeric ID is found at the end of the track name, it is treated as the SubCategory ID.
+- If two numeric IDs are found, they are treated as SubCategory ID and Genre ID.
+
+### v1.10
+- Added the `-DEBUG` command-line flag for optional diagnostic logging.
+- Updated the About text and executable search routines.
+
+### v1.09
+- Fixed parsing of database data into the lookup map.
+
+### v1.08
+- Added additional debugging while working on SubCategory and Genre lookup.
+
+### v1.07
+- Improved parsing of SubCategory and Genre IDs when the Now Playing file contains varying amounts of whitespace.
+
+### v1.06
+- Added retrieval of SubCategory and Genre names from the database for track-name expansion.
+
+### v1.05
+- Added Windows mutex protection to prevent multiple instances.
+
+### v1.04
+- Fixed an exclusion-display issue.
+
+### v1.03
+- Reduced the Last 10 display area and enlarged the exclusions area.
+- Removed the redundant Help menu.
+
+### v1.02
+- Fixed exclusion display and added window-size persistence.
+
+### v1.01
+- Converted the original single-tab program to a multi-tab interface.
+- Added the AutoStart toggle, Settings/INI editor, and About/Help tab.
+
+### v1.00
+- Initial version, with all controls on one tab.
+
+## License
+
+See [LICENSE.txt](LICENSE.txt) for the license terms that accompany this release.
+
+## Feedback
+
+For questions, bug reports, or suggestions, use the repository's GitHub Issues page.
+
+RadioDJ forever!
